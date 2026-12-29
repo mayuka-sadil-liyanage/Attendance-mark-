@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Attendance & Master Database</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e3a8a;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px 16px;
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            color: white;
+            padding: 22px 26px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .header h1 { font-size: 1.45rem; font-weight: 700; }
+        .header p { font-size: 0.88rem; opacity: 0.85; margin-top: 3px; }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .tab-btn {
+            padding: 10px 18px;
+            border: none;
+            background: var(--card);
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 0.95rem;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card);
+            padding: 16px 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            margin-bottom: 18px;
+            gap: 14px;
+        }
+
+        .date-picker-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .date-picker-group input[type="date"] {
+            padding: 8px 12px;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+            outline: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 14px 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-card.present { border-left-color: var(--success); }
+        .stat-card.absent { border-left-color: var(--danger); }
+        .stat-card.days { border-left-color: var(--warning); }
+
+        .stat-card span { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+        .stat-card h2 { font-size: 1.65rem; margin-top: 4px; }
+
+        .controls {
+            background: var(--card);
+            padding: 14px 16px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .search-group { display: flex; gap: 10px; flex: 1; min-width: 250px; }
+        .search-group input, .search-group select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.92rem;
+            outline: none;
+        }
+        .search-group input { flex: 1; }
+
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        button.action-btn {
+            padding: 9px 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-outline { background: #f8fafc; border: 1px solid var(--border); color: var(--text); }
+        .btn-outline:hover { background: #e2e8f0; }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #15803d; }
+
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #b91c1c; }
+
+        .table-card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th {
+            background-color: #f8fafc;
+            color: var(--muted);
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            padding: 13px 16px;
+            border-bottom: 2px solid var(--border);
+        }
+        td { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 0.93rem; }
+        tr:hover { background-color: #f8fafc; }
+
+        .epf-badge {
+            font-weight: 700;
+            color: var(--primary);
+            background: #eff6ff;
+            padding: 3px 9px;
+            border-radius: 6px;
+        }
+
+        .cat-badge { padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+        .cat-Electrical { background: #fef3c7; color: #b45309; }
+        .cat-HVAC { background: #e0f2fe; color: #0369a1; }
+        .cat-Mechanical { background: #f3e8ff; color: #7e22ce; }
+
+        .status-pill {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .pill-present { background: #dcfce7; color: #15803d; }
+        .pill-absent { background: #fee2e2; color: #b91c1c; }
+
+        .switch { position: relative; display: inline-block; width: 48px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1; transition: .3s; border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--success); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        .status-text { font-size: 0.82rem; font-weight: 700; margin-left: 8px; vertical-align: super; }
+        .text-present { color: var(--success); }
+        .text-absent { color: var(--danger); }
+
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: white;
+            padding: 12px 20px; border-radius: 8px; font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2); opacity: 0; transform: translateY(20px);
+            transition: 0.3s; pointer-events: none; z-index: 999;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        @media print {
+            body { background: white !important; padding: 0; }
+            .header, .tabs, .top-bar, .stats-grid, .controls, .table-card,
+            #toast, .tab-btn, button { display: none !important; }
+            .container { max-width: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>Staff Attendance & Master Database</h1>
+            <p>Daily Marking & Multi-Day Excel Export System</p>
+        </div>
+        <div>
+            <button class="action-btn btn-success" onclick="exportMasterExcel()">⬇ Download Master Excel (All Days)</button>
+            <button class="action-btn btn-primary" onclick="exportMasterPDF()">⬇ Export Master PDF (All Days)</button>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('markTab', this)">✓ Mark Daily Attendance</button>
+        <button class="tab-btn" onclick="switchTab('dbTab', this)">📋 Attendance Database (All Records)</button>
+    </div>
+
+    <div id="markTab" class="view-section active">
+        <div class="top-bar">
+            <div class="date-picker-group">
+                <label for="attendanceDate"><strong>Select Date:</strong></label>
+                <input type="date" id="attendanceDate">
+            </div>
+            <div>
+                <button class="action-btn btn-primary" onclick="saveCurrentDayExplicitly()">💾 Save Day to Database</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>Total Staff</span>
+                <h2 id="totalCount">9</h2>
+            </div>
+            <div class="stat-card present">
+                <span>Present (Selected Date)</span>
+                <h2 id="presentCount">0</h2>
+            </div>
+            <div class="stat-card absent">
+                <span>Absent (Selected Date)</span>
+                <h2 id="absentCount">9</h2>
+            </div>
+            <div class="stat-card days">
+                <span>Total Saved Days in DB</span>
+                <h2 id="savedDaysCount">0</h2>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="search-group">
+                <input type="text" id="searchInput" placeholder="Search Name or EPF...">
+                <select id="categoryFilter">
+                    <option value="All">All Categories</option>
+                    <option value="Electrical">Electrical</option>
+                    <option value="HVAC">HVAC</option>
+                    <option value="Mechanical">Mechanical</option>
+                </select>
+            </div>
+            <div class="btn-group">
+                <button class="action-btn btn-outline" onclick="markAll(true)">✓ All Present</button>
+                <button class="action-btn btn-outline" onclick="markAll(false)">✕ All Absent</button>
+                <button class="action-btn btn-outline" onclick="exportSingleDayCSV()">⬇ Export Today Only</button>
+                <button class="action-btn btn-primary" onclick="exportSingleDayPDF()">⬇ Export Today as PDF</button>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#EPF</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Designation</th>
+                        <th>Availability</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="dbTab" class="view-section">
+        <div class="controls">
+            <div class="search-group">
+                <input type="date" id="dbFilterDate" title="Filter by Date">
+                <input type="text" id="dbSearchInput" placeholder="Search by Name or EPF in Database...">
+                <button class="action-btn btn-outline" onclick="clearDbFilters()">Reset Filters</button>
+            </div>
+            <div class="btn-group">
+                <button class="action-btn btn-success" onclick="exportMasterExcel()">⬇ Export Full Excel (CSV)</button>
+                <button class="action-btn btn-primary" onclick="exportMasterPDF()">⬇ Export Full PDF</button>
+                <button class="action-btn btn-danger" onclick="clearAllDatabase()">🗑 Clear All DB</button>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>#EPF</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Designation</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="dbTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast">Saved!</div>
+
+<script>
+    const staffList = [
+        { epf: "409", name: "Damith Darshana", category: "Electrical", designation: "Senior Technician" },
+        { epf: "1376", name: "Dilan Chathuranga", category: "Electrical", designation: "Senior Technician" },
+        { epf: "5773", name: "Bhanuka Konara", category: "Electrical", designation: "Senior Technician" },
+        { epf: "1935", name: "Irantha Jayasinghe", category: "HVAC", designation: "Senior Technician" },
+        { epf: "5869", name: "Pasindu Silva", category: "HVAC", designation: "Technician" },
+        { epf: "5599", name: "Sudesh Wijesekara", category: "Mechanical", designation: "Technician" },
+        { epf: "2040", name: "Rajakaruna Perera", category: "Mechanical", designation: "Technician - Boiler" },
+        { epf: "2512", name: "Ajith Kumara", category: "Mechanical", designation: "Senior Supervisor" },
+        { epf: "6556", name: "Milidu Dilshan", category: "Mechanical", designation: "JuniorTechnician" }
+    ];
+
+    const STORAGE_KEY = "master_staff_attendance_db";
+    const dateInput = document.getElementById("attendanceDate");
+    dateInput.value = new Date().toISOString().split('T')[0];
+
+    function getDB() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+    }
+
+    function saveDB(db) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        updateSavedDaysCount();
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+        document.getElementById(tabId).classList.add("active");
+        btn.classList.add("active");
+
+        if (tabId === "dbTab") renderDatabaseTable();
+        if (tabId === "markTab") renderMarkTable();
+    }
+
+    function ensureDateRecord(db, dateStr) {
+        if (!db[dateStr]) {
+            db[dateStr] = {};
+            staffList.forEach(s => db[dateStr][s.epf] = false);
+        }
+    }
+
+    function toggleAttendance(epf, isPresent) {
+        const dateStr = dateInput.value;
+        const db = getDB();
+        ensureDateRecord(db, dateStr);
+        db[dateStr][epf] = isPresent;
+        saveDB(db);
+        renderMarkTable();
+        showToast(`Saved: ${dateStr} updated`);
+    }
+
+    function saveCurrentDayExplicitly() {
+        const dateStr = dateInput.value;
+        const db = getDB();
+        ensureDateRecord(db, dateStr);
+        saveDB(db);
+        renderMarkTable();
+        showToast(`All records for ${dateStr} saved to Database!`);
+    }
+
+    function markAll(status) {
+        const dateStr = dateInput.value;
+        const db = getDB();
+        db[dateStr] = {};
+        staffList.forEach(s => db[dateStr][s.epf] = status);
+        saveDB(db);
+        renderMarkTable();
+        showToast(status ? "Marked all Present & Saved!" : "Marked all Absent & Saved!");
+    }
+
+    function renderMarkTable() {
+        const dateStr = dateInput.value;
+        const searchTerm = document.getElementById("searchInput").value.toLowerCase();
+        const catFilter = document.getElementById("categoryFilter").value;
+        const db = getDB();
+        const dayRecord = db[dateStr] || {};
+
+        const tbody = document.getElementById("tableBody");
+        tbody.innerHTML = "";
+
+        const filtered = staffList.filter(s => {
+            const matchSearch = s.name.toLowerCase().includes(searchTerm) || s.epf.includes(searchTerm);
+            const matchCat = catFilter === "All" || s.category === catFilter;
+            return matchSearch && matchCat;
+        });
+
+        filtered.forEach(staff => {
+            const isPresent = dayRecord[staff.epf] === true;
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td><span class="epf-badge">${staff.epf}</span></td>
+                <td><strong>${staff.name}</strong></td>
+                <td><span class="cat-badge cat-${staff.category}">${staff.category}</span></td>
+                <td>${staff.designation}</td>
+                <td>
+                    <label class="switch">
+                        <input type="checkbox" ${isPresent ? "checked" : ""} onchange="toggleAttendance('${staff.epf}', this.checked)">
+                        <span class="slider"></span>
+                    </label>
+                    <span class="status-text ${isPresent ? 'text-present' : 'text-absent'}">
+                        ${isPresent ? 'Present' : 'Absent'}
+                    </span>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        let present = 0;
+        staffList.forEach(s => { if (dayRecord[s.epf] === true) present++; });
+        document.getElementById("totalCount").textContent = staffList.length;
+        document.getElementById("presentCount").textContent = present;
+        document.getElementById("absentCount").textContent = staffList.length - present;
+        updateSavedDaysCount();
+    }
+
+    function updateSavedDaysCount() {
+        const db = getDB();
+        document.getElementById("savedDaysCount").textContent = Object.keys(db).length;
+    }
+
+    function renderDatabaseTable() {
+        const db = getDB();
+        const filterDate = document.getElementById("dbFilterDate").value;
+        const searchTerm = document.getElementById("dbSearchInput").value.toLowerCase();
+        const tbody = document.getElementById("dbTableBody");
+        tbody.innerHTML = "";
+
+        const dates = Object.keys(db).sort().reverse();
+
+        if (dates.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:25px; color:#64748b;">No attendance records saved yet. Mark attendance in the first tab!</td></tr>`;
+            return;
+        }
+
+        dates.forEach(date => {
+            if (filterDate && date !== filterDate) return;
+            const dayData = db[date];
+
+            staffList.forEach(staff => {
+                if (searchTerm && !staff.name.toLowerCase().includes(searchTerm) && !staff.epf.includes(searchTerm)) return;
+
+                const isPresent = dayData[staff.epf] === true;
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><strong>${date}</strong></td>
+                    <td><span class="epf-badge">${staff.epf}</span></td>
+                    <td>${staff.name}</td>
+                    <td><span class="cat-badge cat-${staff.category}">${staff.category}</span></td>
+                    <td>${staff.designation}</td>
+                    <td>
+                        <span class="status-pill ${isPresent ? 'pill-present' : 'pill-absent'}">
+                            ${isPresent ? 'Present' : 'Absent'}
+                        </span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        });
+    }
+
+    function clearDbFilters() {
+        document.getElementById("dbFilterDate").value = "";
+        document.getElementById("dbSearchInput").value = "";
+        renderDatabaseTable();
+    }
+
+    function clearAllDatabase() {
+        if (confirm("Are you sure you want to delete ALL saved attendance history? Make sure you downloaded the Master Excel first!")) {
+            localStorage.removeItem(STORAGE_KEY);
+            renderDatabaseTable();
+            renderMarkTable();
+            showToast("Database cleared!");
+        }
+    }
+
+    function exportSingleDayCSV() {
+        const dateStr = dateInput.value;
+        const db = getDB();
+        const dayRecord = db[dateStr] || {};
+
+        let csv = "\uFEFFDate,#EPF,Name,Category,Designation,Availability\n";
+        staffList.forEach(s => {
+            const status = dayRecord[s.epf] ? "Present" : "Absent";
+            csv += `${dateStr},${s.epf},"${s.name}","${s.category}","${s.designation}",${status}\n`;
+        });
+
+        downloadCSVFile(csv, `Attendance_${dateStr}.csv`);
+    }
+
+    function exportMasterExcel() {
+        const db = getDB();
+        const dates = Object.keys(db).sort();
+
+        if (dates.length === 0) {
+            alert("No records found in database yet! Please mark attendance for at least one day.");
+            return;
+        }
+
+        let csv = "\uFEFFDate,#EPF,Name,Category,Designation,Availability\n";
+        dates.forEach(date => {
+            const dayData = db[date];
+            staffList.forEach(s => {
+                const status = dayData[s.epf] ? "Present" : "Absent";
+                csv += `${date},${s.epf},"${s.name}","${s.category}","${s.designation}",${status}\n`;
+            });
+        });
+
+        const today = new Date().toISOString().split('T')[0];
+        downloadCSVFile(csv, `Master_Staff_Attendance_DB_${today}.csv`);
+        showToast("Master Excel sheet downloaded!");
+    }
+
+    function downloadCSVFile(csvContent, filename) {
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", filename);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function escapeHTML(value) {
+        return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function openAttendancePrintReport(title, subtitle, rows) {
+        const printWindow = window.open("", "_blank", "width=1000,height=700");
+        if (!printWindow) {
+            alert("Please allow pop-ups to export the PDF.");
+            return;
+        }
+
+        const tableRows = rows.map(row => `
+            <tr>
+                ${row.map(cell => `<td>${escapeHTML(cell)}</td>`).join("")}
+            </tr>
+        `).join("");
+
+        printWindow.document.write(`
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <title>${escapeHTML(title)}</title>
+                <style>
+                    * { box-sizing: border-box; }
+                    body { font-family: Arial, sans-serif; color: #1e293b; margin: 24px; }
+                    h1 { font-size: 20px; margin: 0 0 4px; }
+                    p { color: #64748b; margin: 0 0 16px; font-size: 12px; }
+                    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                    th { background: #dbeafe; color: #1e3a8a; }
+                    th, td { border: 1px solid #94a3b8; padding: 7px 8px; text-align: left; }
+                    tr { break-inside: avoid; }
+                    @media print {
+                        @page { size: A4 landscape; margin: 12mm; }
+                        body { margin: 0; }
+                    }
+                </style>
+            </head>
+            <body>
+                <h1>${escapeHTML(title)}</h1>
+                <p>${escapeHTML(subtitle)}</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>#EPF</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Designation</th>
+                            <th>Availability</th>
+                        </tr>
+                    </thead>
+                    <tbody>${tableRows}</tbody>
+                </table>
+            </body>
+            </html>
+        `);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.setTimeout(() => {
+            printWindow.print();
+        }, 300);
+    }
+
+    function exportSingleDayPDF() {
+        const dateStr = dateInput.value;
+        const db = getDB();
+        const dayRecord = db[dateStr] || {};
+        const rows = staffList.map(staff => [
+            dateStr,
+            staff.epf,
+            staff.name,
+            staff.category,
+            staff.designation,
+            dayRecord[staff.epf] ? "Present" : "Absent"
+        ]);
+
+        openAttendancePrintReport(
+            "Daily Staff Attendance",
+            `Attendance date: ${dateStr}`,
+            rows
+        );
+    }
+
+    function exportMasterPDF() {
+        const db = getDB();
+        const dates = Object.keys(db).sort();
+
+        if (dates.length === 0) {
+            alert("No records found in database yet! Please mark attendance for at least one day.");
+            return;
+        }
+
+        const rows = [];
+        dates.forEach(date => {
+            const dayData = db[date];
+            staffList.forEach(staff => {
+                rows.push([
+                    date,
+                    staff.epf,
+                    staff.name,
+                    staff.category,
+                    staff.designation,
+                    dayData[staff.epf] ? "Present" : "Absent"
+                ]);
+            });
+        });
+
+        openAttendancePrintReport(
+            "Master Staff Attendance Database",
+            `Saved dates: ${dates.length} | Generated: ${new Date().toLocaleString()}`,
+            rows
+        );
+    }
+
+    dateInput.addEventListener("change", renderMarkTable);
+    document.getElementById("searchInput").addEventListener("input", renderMarkTable);
+    document.getElementById("categoryFilter").addEventListener("change", renderMarkTable);
+    document.getElementById("dbFilterDate").addEventListener("change", renderDatabaseTable);
+    document.getElementById("dbSearchInput").addEventListener("input", renderDatabaseTable);
+
+    renderMarkTable();
+</script>
+
+</body>
+</html>
