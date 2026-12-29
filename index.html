@@ -245,6 +245,156 @@
         }
         .toast.show { opacity: 1; transform: translateY(0); }
 
+        @media (max-width: 700px) {
+            body {
+                padding: 10px 8px;
+            }
+
+            .container {
+                width: 100%;
+            }
+
+            .header {
+                padding: 16px;
+                border-radius: 10px;
+                align-items: stretch;
+            }
+
+            .header h1 {
+                font-size: 1.12rem;
+            }
+
+            .header p {
+                font-size: 0.82rem;
+            }
+
+            .header > div:last-child,
+            .header > div:last-child .action-btn {
+                width: 100%;
+            }
+
+            .header > div:last-child {
+                display: grid;
+                gap: 8px;
+            }
+
+            .tabs {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+
+            .tab-btn {
+                min-height: 44px;
+                padding: 8px 10px;
+                font-size: 0.82rem;
+            }
+
+            .top-bar {
+                padding: 12px;
+                align-items: stretch;
+            }
+
+            .top-bar > div,
+            .top-bar .action-btn,
+            .date-picker-group,
+            .date-picker-group input[type="date"] {
+                width: 100%;
+            }
+
+            .date-picker-group {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .top-bar .action-btn {
+                min-height: 44px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .stat-card {
+                padding: 12px;
+            }
+
+            .stat-card h2 {
+                font-size: 1.35rem;
+            }
+
+            .controls {
+                padding: 12px;
+                align-items: stretch;
+            }
+
+            .search-group,
+            .btn-group {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .search-group {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(120px, 0.75fr);
+            }
+
+            .search-group input,
+            .search-group select {
+                min-height: 44px;
+                min-width: 0;
+                width: 100%;
+            }
+
+            .btn-group {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            button.action-btn {
+                min-height: 44px;
+                padding: 10px 8px;
+                font-size: 0.82rem;
+            }
+
+            .table-card {
+                border-radius: 8px;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            table {
+                min-width: 680px;
+            }
+
+            th,
+            td {
+                padding: 10px 12px;
+            }
+
+            .toast {
+                left: 12px;
+                right: 12px;
+                bottom: 12px;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-group,
+            .btn-group {
+                grid-template-columns: 1fr;
+            }
+
+            .tab-btn {
+                font-size: 0.78rem;
+            }
+        }
+
         @media print {
             body { background: white !important; padding: 0; }
             .header, .tabs, .top-bar, .stats-grid, .controls, .table-card,
@@ -252,6 +402,8 @@
             .container { max-width: none; }
         }
     </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
 
@@ -263,7 +415,7 @@
         </div>
         <div>
             <button class="action-btn btn-success" onclick="exportMasterExcel()">⬇ Download Master Excel (All Days)</button>
-            <button class="action-btn btn-primary" onclick="exportMasterPDF()">⬇ Export Master PDF (All Days)</button>
+            <button class="action-btn btn-primary" onclick="exportMasterPDF()">⬇ Download Master PDF (All Days)</button>
         </div>
     </div>
 
@@ -316,7 +468,7 @@
                 <button class="action-btn btn-outline" onclick="markAll(true)">✓ All Present</button>
                 <button class="action-btn btn-outline" onclick="markAll(false)">✕ All Absent</button>
                 <button class="action-btn btn-outline" onclick="exportSingleDayCSV()">⬇ Export Today Only</button>
-                <button class="action-btn btn-primary" onclick="exportSingleDayPDF()">⬇ Export Today as PDF</button>
+                <button class="action-btn btn-primary" onclick="exportSingleDayPDF()">⬇ Download Today as PDF</button>
             </div>
         </div>
 
@@ -345,7 +497,7 @@
             </div>
             <div class="btn-group">
                 <button class="action-btn btn-success" onclick="exportMasterExcel()">⬇ Export Full Excel (CSV)</button>
-                <button class="action-btn btn-primary" onclick="exportMasterPDF()">⬇ Export Full PDF</button>
+                <button class="action-btn btn-primary" onclick="exportMasterPDF()">⬇ Download Full PDF</button>
                 <button class="action-btn btn-danger" onclick="clearAllDatabase()">🗑 Clear All DB</button>
             </div>
         </div>
@@ -611,64 +763,62 @@
             .replace(/"/g, "&quot;");
     }
 
-    function openAttendancePrintReport(title, subtitle, rows) {
-        const printWindow = window.open("", "_blank", "width=1000,height=700");
-        if (!printWindow) {
-            alert("Please allow pop-ups to export the PDF.");
+    function downloadAttendancePDF(title, subtitle, rows, filename) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            alert("The PDF library could not be loaded. Please check your internet connection and try again.");
             return;
         }
 
-        const tableRows = rows.map(row => `
-            <tr>
-                ${row.map(cell => `<td>${escapeHTML(cell)}</td>`).join("")}
-            </tr>
-        `).join("");
+        if (!window.jspdf.jsPDF.API.autoTable) {
+            alert("The PDF table library could not be loaded. Please check your internet connection and try again.");
+            return;
+        }
 
-        printWindow.document.write(`
-            <!DOCTYPE html>
-            <html lang="en">
-            <head>
-                <meta charset="UTF-8">
-                <title>${escapeHTML(title)}</title>
-                <style>
-                    * { box-sizing: border-box; }
-                    body { font-family: Arial, sans-serif; color: #1e293b; margin: 24px; }
-                    h1 { font-size: 20px; margin: 0 0 4px; }
-                    p { color: #64748b; margin: 0 0 16px; font-size: 12px; }
-                    table { width: 100%; border-collapse: collapse; font-size: 11px; }
-                    th { background: #dbeafe; color: #1e3a8a; }
-                    th, td { border: 1px solid #94a3b8; padding: 7px 8px; text-align: left; }
-                    tr { break-inside: avoid; }
-                    @media print {
-                        @page { size: A4 landscape; margin: 12mm; }
-                        body { margin: 0; }
-                    }
-                </style>
-            </head>
-            <body>
-                <h1>${escapeHTML(title)}</h1>
-                <p>${escapeHTML(subtitle)}</p>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>#EPF</th>
-                            <th>Name</th>
-                            <th>Category</th>
-                            <th>Designation</th>
-                            <th>Availability</th>
-                        </tr>
-                    </thead>
-                    <tbody>${tableRows}</tbody>
-                </table>
-            </body>
-            </html>
-        `);
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.setTimeout(() => {
-            printWindow.print();
-        }, 300);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+            orientation: "landscape",
+            unit: "mm",
+            format: "a4"
+        });
+
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(16);
+        pdf.setTextColor(30, 58, 138);
+        pdf.text(title, 14, 16);
+
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(9);
+        pdf.setTextColor(100, 116, 139);
+        pdf.text(subtitle, 14, 22);
+
+        pdf.autoTable({
+            startY: 27,
+            head: [["Date", "#EPF", "Name", "Category", "Designation", "Availability"]],
+            body: rows,
+            theme: "grid",
+            styles: {
+                font: "helvetica",
+                fontSize: 9,
+                textColor: [30, 41, 59],
+                lineColor: [148, 163, 184],
+                lineWidth: 0.1,
+                cellPadding: 2
+            },
+            headStyles: {
+                fillColor: [219, 234, 254],
+                textColor: [30, 58, 138],
+                fontStyle: "bold"
+            },
+            alternateRowStyles: {
+                fillColor: [248, 250, 252]
+            },
+            margin: { left: 14, right: 14, top: 27, bottom: 14 },
+            pageBreak: "auto",
+            showHead: "everyPage"
+        });
+
+        pdf.save(filename);
+        showToast("PDF downloaded!");
     }
 
     function exportSingleDayPDF() {
@@ -684,10 +834,11 @@
             dayRecord[staff.epf] ? "Present" : "Absent"
         ]);
 
-        openAttendancePrintReport(
+        downloadAttendancePDF(
             "Daily Staff Attendance",
             `Attendance date: ${dateStr}`,
-            rows
+            rows,
+            `Attendance_${dateStr}.pdf`
         );
     }
 
@@ -715,10 +866,11 @@
             });
         });
 
-        openAttendancePrintReport(
+        downloadAttendancePDF(
             "Master Staff Attendance Database",
             `Saved dates: ${dates.length} | Generated: ${new Date().toLocaleString()}`,
-            rows
+            rows,
+            `Master_Staff_Attendance_DB_${new Date().toISOString().split('T')[0]}.pdf`
         );
     }
 
